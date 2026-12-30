@@ -4,12 +4,12 @@ permissions: {}
 jobs:
   gate:
     permissions: {contents: read, id-token: write, statuses: write}
-    uses: yimnai-dev/qg-gate/.github/workflows/lock2.yml@8d9b44d0671037ea42398287161fbcc437d36272
+    uses: yimnai-dev/qg-gate/.github/workflows/lock2.yml@817551a6ff4018215f3a807a5266aabd4ed54f87
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: gate
     permissions: {contents: read, id-token: write}
-    uses: yimnai-dev/qg-gate/.github/workflows/release.yml@8d9b44d0671037ea42398287161fbcc437d36272
+    uses: yimnai-dev/qg-gate/.github/workflows/release.yml@817551a6ff4018215f3a807a5266aabd4ed54f87
     with:
       lock-run-id: ${{ needs.gate.outputs.lock-run-id }}
       policy-revision: ${{ needs.gate.outputs.policy-revision }}
