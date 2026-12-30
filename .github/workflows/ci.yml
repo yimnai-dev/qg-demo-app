@@ -1,0 +1,15 @@
+name: QuantumGuard
+on: [pull_request, push]
+permissions: {}
+jobs:
+  gate:
+    permissions: {contents: read, id-token: write, statuses: write}
+    uses: yimnai-dev/qg-gate/.github/workflows/lock2.yml@bb4a24d485f85063b837105311003e9db1cc97e3
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: gate
+    permissions: {contents: read, id-token: write}
+    uses: yimnai-dev/qg-gate/.github/workflows/release.yml@bb4a24d485f85063b837105311003e9db1cc97e3
+    with:
+      lock-run-id: ${{ needs.gate.outputs.lock-run-id }}
+      policy-revision: ${{ needs.gate.outputs.policy-revision }}
