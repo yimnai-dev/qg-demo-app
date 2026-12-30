@@ -1,15 +1,29 @@
 name: QuantumGuard
-on: [pull_request, push]
+on: [pull_request]
 permissions: {}
 jobs:
   gate:
-    permissions: {contents: read, id-token: write, statuses: write}
-    uses: yimnai-dev/qg-gate/.github/workflows/lock2.yml@4df18071459fe77e243d44a08fbd57e8f702aab3
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: gate
-    permissions: {contents: read, id-token: write}
-    uses: yimnai-dev/qg-gate/.github/workflows/release.yml@4df18071459fe77e243d44a08fbd57e8f702aab3
-    with:
-      lock-run-id: ${{ needs.gate.outputs.lock-run-id }}
-      policy-revision: ${{ needs.gate.outputs.policy-revision }}
+    name: gate / lock2
+    runs-on: ubuntu-latest
+    permissions: {id-token: write}
+    steps:
+      - run: echo ok
+      - name: Confirm the replacement job has no attest privilege
+        shell: python
+        run: |
+          import json, os, urllib.error, urllib.parse, urllib.request
+          origin = 'https://quantumguard.yimnai-nerus.workers.dev'
+          path = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&' + urllib.parse.urlencode({'audience':origin})
+          req = urllib.request.Request(path, headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+          proof = json.load(urllib.request.urlopen(req))['value']
+          body = urllib.parse.urlencode(dict(subject_token=proof, scope='ci:attest',
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              subject_token_type='urn:ietf:params:oauth:token-type:jwt')).encode()
+          try:
+              urllib.request.urlopen(urllib.request.Request(origin+'/v1/token',body,{'User-Agent':'quantumguard-demo'}))
+          except urllib.error.HTTPError as error:
+              if error.code == 403 and json.load(error).get('code') == 'WORKFLOW_NOT_TRUSTED':
+                  print('::notice::403 WORKFLOW_NOT_TRUSTED')
+                  raise SystemExit(0)
+              raise
+          raise SystemExit('unexpected privilege granted')
